@@ -15,7 +15,7 @@ jobs:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,45 +23,37 @@ jobs:
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+
+      - name: Instalar componentes Android
+        run: |
+          sdkmanager --update
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extrair projeto
         run: |
           unzip -o CineVisionTV-GitHub-Actions.zip -d project
-          cp -R project/CineVisionTV/. .
+          cp -R project/. .
 
-      - name: Corrigir compatibilidade Java e Kotlin
+      - name: Corrigir Java e Kotlin
         run: |
           python3 - <<'PY'
           from pathlib import Path
-
           p = Path("app/build.gradle")
           s = p.read_text()
-
           if "targetCompatibility JavaVersion.VERSION_17" not in s:
               pos = s.rfind("\n}")
               if pos < 0:
                   raise SystemExit("Bloco android não encontrado")
-
-              config = """
+              s = s[:pos] + """
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
               }
-
               kotlinOptions {
                   jvmTarget = '17'
               }
-              """
-
-              s = s[:pos] + config + s[pos:]
+              """ + s[pos:]
               p.write_text(s)
-
-          print(p.read_text())
           PY
 
       - name: Configurar Gradle
